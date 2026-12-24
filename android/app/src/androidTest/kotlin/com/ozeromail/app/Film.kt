@@ -8,6 +8,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.PixelCopy
+import android.view.View
 import android.view.Window
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -123,17 +124,37 @@ class Film(private val rule: ComposeTestRule, private val window: Window, val na
 
     /**
      * The window as drawn now. captureToImage gives a frame only 2 s to draw, and a cold first
-     * frame of a screen on the CI emulator, drawn in software, can take longer.
+     * frame of a screen on the CI emulator, drawn in software, can take longer. Re-invalidating
+     * every [NUDGE_MS] recovers if the first invalidate is coalesced without a frame commit.
      */
     private fun shoot(): Bitmap {
         val view = window.decorView
         val drawn = CountDownLatch(1)
+        val done = Runnable { drawn.countDown() }
         val from = SystemClock.elapsedRealtime()
-        view.post {
-            view.viewTreeObserver.registerFrameCommitCallback { drawn.countDown() }
-            view.invalidate()
+        val deadline = from + DRAW_MS
+        try {
+            while (drawn.count > 0) {
+                val left = deadline - SystemClock.elapsedRealtime()
+                check(left > 0) { "No frame was drawn in $DRAW_MS ms" }
+                view.post {
+                    if (drawn.count == 0L) return@post
+                    val observer = view.viewTreeObserver
+                    if (observer.isAlive) {
+                        observer.unregisterFrameCommitCallback(done)
+                        observer.registerFrameCommitCallback(done)
+                    }
+                    view.invalidate()
+                    view.findViewById<View>(android.R.id.content)?.invalidate()
+                }
+                if (drawn.await(minOf(left, NUDGE_MS), TimeUnit.MILLISECONDS)) break
+            }
+        } finally {
+            view.post {
+                val observer = view.viewTreeObserver
+                if (observer.isAlive) observer.unregisterFrameCommitCallback(done)
+            }
         }
-        check(drawn.await(DRAW_MS, TimeUnit.MILLISECONDS)) { "No frame was drawn in $DRAW_MS ms" }
         val took = SystemClock.elapsedRealtime() - from
         if (took > SLOW_MS) Log.i("Film", "$name frame ${frames.size} took $took ms to draw")
         val shot = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -253,6 +274,7 @@ class Film(private val rule: ComposeTestRule, private val window: Window, val na
         const val FRAME_MS = 16
         /** Long enough for any frame of a working screen; a hung one still fails. */
         private const val DRAW_MS = 30_000L
+        private const val NUDGE_MS = 2_000L
         private const val SLOW_MS = 1_000L
         private const val SCALE = 4
         private const val COLUMNS = 8
