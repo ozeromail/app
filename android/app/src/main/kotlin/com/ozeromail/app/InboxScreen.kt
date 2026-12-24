@@ -1783,6 +1783,7 @@ private fun InboxList(
     // another tab they are back. Near the end they stay as they are.
     val tabsScroll = remember(listState, density) { TabsAway(with(density) { 8.dp.toPx() }, listState) }
     LaunchedEffect(tab, mailbox) { tabsScroll.reset() }
+    LaunchedEffect(scrolled) { if (!scrolled) tabsScroll.reset() }
     val away = animateFloatAsState(if (tabsScroll.away && scrolled && !wide) 1f else 0f, Motion.calm(Motion.SMALL), label = "tabs away")
     val glideScope = rememberCoroutineScope()
     val lake = messages.isEmpty() && (!syncing || listLoaded) && error == null
@@ -1916,6 +1917,8 @@ private fun InboxList(
                         ),
                     state = listState,
                     contentPadding = PaddingValues(top = top, bottom = dockHeight + 16.dp),
+                    // Android's stretch overscroll records into an offscreen RenderNode that flickers under hazeSource.
+                    overscrollEffect = null,
                 ) {
                     item(key = "title") { Hero(shownTitle, owner, onBack, heroActions, onCancel = cancel) }
                     items(signedOut, key = { "signed-out-${it.id}" }) { account ->

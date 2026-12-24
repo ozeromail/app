@@ -18,7 +18,14 @@ people=("Anna Petrova <anna@example.com>" "Boris Ivanov <boris@example.com>" "Cl
   "Dmitri Sokolov <dmitri@example.net>" "Eva Novak <eva@example.com>" "Farid Aliyev <farid@example.org>")
 for i in $(seq 1 24); do
   from="${people[$((i % ${#people[@]}))]}"
-  letter "$from" "People $i: plans for the weekend" "$i" "" "Hi! This is letter $i. Shall we meet on Saturday by the lake?"
+  body="Hi! This is letter $i. Shall we meet on Saturday by the lake?"
+  if [ "$i" -eq 3 ]; then
+    for p in $(seq 1 35); do
+      body+=$'\n\n'"Paragraph $p of letter 3: checking the scroll edge and the floating bar below."
+    done
+    body+=$'\n\n'"End of letter 3."
+  fi
+  letter "$from" "People $i: plans for the weekend" "$i" "" "$body"
 done
 for i in $(seq 1 8); do
   letter "Bank <noreply@bank.example>" "Notice $i: your statement is ready" "$((i * 3))" "" "Your statement $i is ready."

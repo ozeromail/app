@@ -154,6 +154,144 @@ class ListTest : TestMail() {
         }
     }
 
+    @Test
+    fun scrollToEndsStaysSteady() {
+        val (a) = letters()
+        film("list-ends") {
+            track("first", text(a))
+            track("end", text("People 24:"))
+            frame()
+            val mid = screen.width * 0.5f
+            val low = Offset(mid, screen.height * 0.7f)
+            val high = Offset(mid, screen.height * 0.25f)
+            var reachedEnd = false
+            for (step in 0 until 20) {
+                val before = last("end")?.top
+                swipe(low, high, ms = 180)
+                frames(25)
+                val now = last("end")?.top
+                if (before != null && now != null && abs(now - before) < 1f) {
+                    reachedEnd = true
+                    break
+                }
+            }
+            assertTrue("did not reach the end of the list", reachedEnd)
+            val endTop = last("end")!!.top
+            val atEnd = frames.size
+            swipe(low, high, ms = 180)
+            frames(30)
+            val moved = frames.drop(atEnd).maxOf { abs((it.at["end"]?.top ?: endTop) - endTop) }
+            assertTrue("the last row moved past the bottom ($moved px)", moved < 1f)
+            assertEquals(emptyList<String>(), blinks("end"))
+
+            var reachedTop = false
+            for (step in 0 until 20) {
+                val before = last("first")?.top
+                swipe(high, low, ms = 180)
+                frames(25)
+                val now = last("first")?.top
+                if (before != null && now != null && abs(now - before) < 1f) {
+                    reachedTop = true
+                    break
+                }
+            }
+            assertTrue("did not return to the top of the list", reachedTop)
+            val firstTop = last("first")!!.top
+            val atTop = frames.size
+            swipe(Offset(mid, screen.height * 0.3f), Offset(mid, screen.height * 0.8f), ms = 80)
+            frames(30)
+            val movedTop = frames.drop(atTop).maxOf { abs((it.at["first"]?.top ?: firstTop) - firstTop) }
+            assertTrue("the first row moved past the top ($movedTop px)", movedTop < 1f)
+            assertEquals(emptyList<String>(), blinks("first"))
+        }
+    }
+
+    @Test
+    fun messageScrollToEndKeepsThePageSteady() {
+        rule.onNode(text("People 3:")).performClick()
+        waitFor { has(hasContentDescription("Back")) && has(text("End of letter 3.")) }
+        var backAt = -1f
+        waitFor {
+            val left = bounds(hasContentDescription("Back")).left
+            (left < screen.width * 0.1f && left == backAt).also { backAt = left }
+        }
+        film("message-ends") {
+            track("body", text("End of letter 3."))
+            track("reply", hasContentDescription("Reply"))
+            frame()
+            val dp = rule.density.density
+            val mid = screen.width * 0.5f
+            val low = Offset(mid, screen.height * 0.7f)
+            val high = Offset(mid, screen.height * 0.25f)
+            var reachedEnd = false
+            for (step in 0 until 30) {
+                val before = last("body")?.bottom
+                swipe(low, high, ms = 180)
+                frames(25)
+                val now = last("body")?.bottom
+                if (before != null && now != null && abs(now - before) < 1f) {
+                    reachedEnd = true
+                    break
+                }
+            }
+            assertTrue("did not reach the end of the message", reachedEnd)
+            assertTrue("the bar did not come back at the end", until(40) { last("reply") != null })
+
+            // Hide the bar near the bottom with no fling velocity: the page must stay put.
+            val center = Offset(mid, screen.height * 0.5f)
+            drag(center, Offset(mid, center.y + 60 * dp), ms = 200)
+            frames(2)
+            up()
+            frames(2)
+            drag(center, Offset(mid, center.y - 30 * dp), ms = 250)
+            frames(2)
+            up()
+            val beforeHide = last("body")!!.bottom
+            val hideStart = frames.size
+            assertTrue("the bar did not hide while scrolling down", until(30) { last("reply") == null })
+            frames(20)
+            val hideMoved = frames.drop(hideStart).maxOf { abs((it.at["body"]?.bottom ?: beforeHide) - beforeHide) }
+            assertTrue("the message moved when the bar hid ($hideMoved px)", hideMoved < 1f)
+
+            drag(low, Offset(mid, low.y - 120 * dp), ms = 200)
+            frames(2)
+            up()
+            assertTrue("the bar did not return at the bottom", until(40) { last("reply") != null })
+            val endBottom = last("body")!!.bottom
+            val atEnd = frames.size
+            drag(low, Offset(mid, low.y - 100 * dp), ms = 200)
+            frames(2)
+            up()
+            frames(30)
+            val moved = frames.drop(atEnd).maxOf { abs((it.at["body"]?.bottom ?: endBottom) - endBottom) }
+            assertTrue("the message moved past the bottom ($moved px)", moved < 1f)
+            assertTrue("the bar disappeared at the bottom", frames.drop(atEnd).all { it.at["reply"] != null })
+
+            var reachedTop = false
+            for (step in 0 until 30) {
+                val before = last("body")?.top
+                swipe(high, low, ms = 180)
+                frames(25)
+                val now = last("body")?.top
+                if (before != null && now != null && abs(now - before) < 1f) {
+                    reachedTop = true
+                    break
+                }
+            }
+            assertTrue("did not return to the top of the message", reachedTop)
+            assertTrue("the bar did not return at the top", until(40) { last("reply") != null })
+            val topAt = last("body")!!.top
+            val atTop = frames.size
+            drag(high, Offset(mid, high.y + 100 * dp), ms = 200)
+            frames(2)
+            up()
+            frames(30)
+            val movedTop = frames.drop(atTop).maxOf { abs((it.at["body"]?.top ?: topAt) - topAt) }
+            assertTrue("the message moved past the top ($movedTop px)", movedTop < 1f)
+            assertTrue("the bar disappeared at the top", frames.drop(atTop).all { it.at["reply"] != null })
+        }
+    }
+
     companion object {
         /** What the line over the dock says while a pull's check runs. */
         val CHECKING: String get() = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.status_checking)
