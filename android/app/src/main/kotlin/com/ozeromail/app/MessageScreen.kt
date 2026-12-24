@@ -15,8 +15,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -63,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -83,6 +82,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
@@ -350,20 +350,27 @@ fun MessageScreen(
         }
     }
 
+    val density = LocalDensity.current
     val scroll = rememberScrollState()
-    // The bottom row steps aside while the page is read down, and comes back on the way up.
+    // The bottom row steps aside while the page is read down, and comes back on the way up,
+    // at the top or at the end, where what to do with the message is decided.
     var barShown by remember(message.id) { mutableStateOf(true) }
-    val hiding = remember {
+    val hiding = remember(message.id, scroll, density) {
+        val step = with(density) { 8.dp.toPx() }
         object : NestedScrollConnection {
+            var run = 0f
+
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (consumed.y < -HIDE_AFTER) barShown = false else if (consumed.y > HIDE_AFTER) barShown = true
+                val dy = consumed.y
+                if (dy == 0f || !scroll.canScrollForward) return Offset.Zero
+                run = if (run * dy < 0f) dy else run + dy
+                if (run < -step) barShown = false else if (run > step) barShown = true
                 return Offset.Zero
             }
         }
     }
-    // At the end, where what to do with the message is decided, it is back.
-    LaunchedEffect(scroll) {
-        snapshotFlow { scroll.value >= scroll.maxValue }.collect { if (it) barShown = true }
+    LaunchedEffect(message.id, scroll) {
+        snapshotFlow { !scroll.canScrollBackward || !scroll.canScrollForward }.collect { if (it) barShown = true }
     }
     var barHeight by remember { mutableIntStateOf(0) }
     // What the floating row's glass shows through, blurred: the page under it.
@@ -386,8 +393,16 @@ fun MessageScreen(
         Middle(LETTER_MAX, Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(edges))) {
                 BackArrow(onBack, Modifier.padding(top = 4.dp))
+                val floating = !pane && replying == null
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    Column(Modifier.fillMaxSize().then(if (!pane && replying == null) Modifier.hazeSource(haze) else Modifier).nestedScroll(hiding).verticalScroll(scroll)) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (floating) Modifier.hazeSource(haze) else Modifier)
+                            .nestedScroll(hiding)
+                            // Android's stretch overscroll records into an offscreen RenderNode that flickers under hazeSource.
+                            .verticalScroll(scroll, overscrollEffect = null),
+                    ) {
                         val page = this
                         Title(message)
                         // Until the conversation is read only the title shows, so nothing jumps in above.
@@ -434,10 +449,10 @@ fun MessageScreen(
                         }
                         Reveal(error) { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Gap.screen)) }
                         // The end of the page clears the row over it.
-                        Spacer(Modifier.height(12.dp + with(LocalDensity.current) { barHeight.toDp() }))
+                        Spacer(Modifier.height(12.dp + if (floating) with(density) { barHeight.toDp() } else 0.dp))
                     }
-                    if (!pane && replying == null) {
-                        Hiding({ barShown }, Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeight = it.height }) {
+                    if (floating) {
+                        Hiding({ barShown }, Modifier.align(Alignment.BottomCenter).onSizeChanged { if (it.height > 0) barHeight = it.height }) {
                             CompositionLocalProvider(LocalGlass provides haze) { BarText {
                                 if (asking != null) {
                                     InviteActions(onAnswer = { answerInvite(asking, it) }, onMore = { sheet = ReaderSheet.More })
@@ -693,19 +708,28 @@ private sealed interface ReaderSheet {
 /** A reply being written low on the page: its draft, the message it answers, and who else may get a copy. */
 data class Replying(val draft: DraftItem, val original: MessageItem, val others: List<PersonItem>, val copied: List<String>)
 
-/** The bottom row, stepping aside while [shown] is false; read here, so only the row redraws. */
+/**
+ * The bottom row, stepping aside while [shown] is false; read here, so only the row redraws.
+ * Its room stays while hidden, so the spacer below the page never changes and the scroll cannot
+ * jump; once gone it is not placed, so nothing can touch or read it.
+ */
 @Composable
 private fun Hiding(shown: () -> Boolean, modifier: Modifier, content: @Composable () -> Unit) {
-    AnimatedVisibility(
-        shown(),
-        modifier,
-        enter = slideInVertically(Motion.calm(Motion.SMALL)) { it } + fadeIn(Motion.calm(Motion.SMALL)),
-        exit = slideOutVertically(Motion.calm(Motion.SMALL)) { it } + fadeOut(Motion.calm(Motion.SMALL)),
+    val away = animateFloatAsState(if (shown()) 0f else 1f, Motion.calm(Motion.SMALL), label = "bar")
+    val gone by remember { derivedStateOf { away.value >= 1f } }
+    Box(
+        modifier
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height) { if (!gone) placeable.place(0, 0) }
+            }
+            .graphicsLayer {
+                val t = away.value
+                alpha = 1f - t
+                translationY = size.height * t
+            },
     ) { content() }
 }
-
-/** How far a scroll moves before the bottom row steps aside or comes back, in pixels. */
-private const val HIDE_AFTER = 2f
 
 /** How many files a message has: as the list knew, or as its body says once loaded. */
 private fun fileCount(message: MessageItem, bodies: Bodies): Int =
