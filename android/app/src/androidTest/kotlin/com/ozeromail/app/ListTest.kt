@@ -160,6 +160,7 @@ class ListTest : TestMail() {
         film("list-ends", every = 6) {
             track("first", text(a))
             track("end", text("Message 1"))
+            track("tabs", hasText("People"))
             frame()
             val mid = screen.width * 0.5f
             val low = Offset(mid, screen.height * 0.7f)
@@ -176,6 +177,7 @@ class ListTest : TestMail() {
                 }
             }
             assertTrue("did not reach the end of the list", reachedEnd)
+            assertTrue("the tabs stayed readable while tucked away", last("tabs") == null)
             val endTop = last("end")!!.top
             val atEnd = frames.size
             swipe(low, high, ms = 180)
@@ -196,6 +198,7 @@ class ListTest : TestMail() {
                 }
             }
             assertTrue("did not return to the top of the list", reachedTop)
+            assertTrue("the tabs did not return at the top", until(30) { last("tabs") != null })
             val firstTop = last("first")!!.top
             val atTop = frames.size
             swipe(Offset(mid, screen.height * 0.3f), Offset(mid, screen.height * 0.8f), ms = 80)

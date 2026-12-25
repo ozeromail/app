@@ -161,6 +161,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -2322,7 +2323,9 @@ private fun Dock(
                             translationY = rise * 0.5f * away
                             scaleX = 1f - 0.04f * away
                             scaleY = scaleX
-                        },
+                        }
+                        // Skipping placement leaves unplaced children in Compose's semantics tree.
+                        .then(if (gone) Modifier.clearAndSetSemantics {} else Modifier),
                 ) { Tabs(tab, it, glide, thumb, onTab) }
             }
             empty?.let { (label, onClick) -> EmptyButton(stringResource(label), onClick) }
