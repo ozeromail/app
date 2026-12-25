@@ -92,6 +92,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -727,7 +728,9 @@ private fun Hiding(shown: () -> Boolean, modifier: Modifier, content: @Composabl
                 val t = away.value
                 alpha = 1f - t
                 translationY = size.height * t
-            },
+            }
+            // Skipping placement leaves unplaced children in Compose's semantics tree.
+            .then(if (gone) Modifier.clearAndSetSemantics {} else Modifier),
     ) { content() }
 }
 
