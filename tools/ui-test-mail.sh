@@ -19,11 +19,11 @@ people=("Anna Petrova <anna@example.com>" "Boris Ivanov <boris@example.com>" "Cl
 for i in $(seq 1 24); do
   from="${people[$((i % ${#people[@]}))]}"
   body="Hi! This is letter $i. Shall we meet on Saturday by the lake?"
-  if [ "$i" -eq 3 ]; then
+  if [ "$i" -eq 23 ]; then
     for p in $(seq 1 35); do
-      body+=$'\n\n'"Paragraph $p of letter 3: checking the scroll edge and the floating bar below."
+      body+=$'\n\n'"Paragraph $p of letter 23: checking the scroll edge and the floating bar below."
     done
-    body+=$'\n\n'"End of letter 3."
+    body+=$'\n\n'"End of letter 23."
   fi
   letter "$from" "People $i: plans for the weekend" "$i" "" "$body"
 done
