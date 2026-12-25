@@ -209,14 +209,14 @@ class ListTest : TestMail() {
     @Test
     fun messageScrollToEndKeepsThePageSteady() {
         rule.onNode(text("People 23:")).performClick()
-        waitFor { has(hasContentDescription("Back")) && has(text("End of letter 23.")) }
+        waitFor { has(hasContentDescription("Back")) && has(text("End of\u00A0letter 23.")) }
         var backAt = -1f
         waitFor {
             val left = bounds(hasContentDescription("Back")).left
             (left < screen.width * 0.1f && left == backAt).also { backAt = left }
         }
         film("message-ends", every = 6) {
-            track("body", text("End of letter 23."))
+            track("body", text("End of\u00A0letter 23."))
             track("reply", hasContentDescription("Reply"))
             frame()
             val dp = rule.density.density
