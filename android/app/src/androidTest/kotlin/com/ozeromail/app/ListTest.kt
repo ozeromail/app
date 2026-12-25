@@ -157,9 +157,9 @@ class ListTest : TestMail() {
     @Test
     fun scrollToEndsStaysSteady() {
         val (a) = letters()
-        film("list-ends") {
+        film("list-ends", every = 6) {
             track("first", text(a))
-            track("end", text("People 24:"))
+            track("end", text("Message 1"))
             frame()
             val mid = screen.width * 0.5f
             val low = Offset(mid, screen.height * 0.7f)
@@ -208,15 +208,15 @@ class ListTest : TestMail() {
 
     @Test
     fun messageScrollToEndKeepsThePageSteady() {
-        rule.onNode(text("People 3:")).performClick()
-        waitFor { has(hasContentDescription("Back")) && has(text("End of letter 3.")) }
+        rule.onNode(text("People 23:")).performClick()
+        waitFor { has(hasContentDescription("Back")) && has(text("End of letter 23.")) }
         var backAt = -1f
         waitFor {
             val left = bounds(hasContentDescription("Back")).left
             (left < screen.width * 0.1f && left == backAt).also { backAt = left }
         }
-        film("message-ends") {
-            track("body", text("End of letter 3."))
+        film("message-ends", every = 6) {
+            track("body", text("End of letter 23."))
             track("reply", hasContentDescription("Reply"))
             frame()
             val dp = rule.density.density
@@ -240,11 +240,11 @@ class ListTest : TestMail() {
             // Hide the bar near the bottom with no fling velocity: the page must stay put.
             val center = Offset(mid, screen.height * 0.5f)
             drag(center, Offset(mid, center.y + 60 * dp), ms = 200)
-            frames(2)
+            frames(5)
             up()
             frames(2)
             drag(center, Offset(mid, center.y - 30 * dp), ms = 250)
-            frames(2)
+            frames(5)
             up()
             val beforeHide = last("body")!!.bottom
             val hideStart = frames.size
@@ -254,13 +254,13 @@ class ListTest : TestMail() {
             assertTrue("the message moved when the bar hid ($hideMoved px)", hideMoved < 1f)
 
             drag(low, Offset(mid, low.y - 120 * dp), ms = 200)
-            frames(2)
+            frames(5)
             up()
             assertTrue("the bar did not return at the bottom", until(40) { last("reply") != null })
             val endBottom = last("body")!!.bottom
             val atEnd = frames.size
             drag(low, Offset(mid, low.y - 100 * dp), ms = 200)
-            frames(2)
+            frames(5)
             up()
             frames(30)
             val moved = frames.drop(atEnd).maxOf { abs((it.at["body"]?.bottom ?: endBottom) - endBottom) }
@@ -283,7 +283,7 @@ class ListTest : TestMail() {
             val topAt = last("body")!!.top
             val atTop = frames.size
             drag(high, Offset(mid, high.y + 100 * dp), ms = 200)
-            frames(2)
+            frames(5)
             up()
             frames(30)
             val movedTop = frames.drop(atTop).maxOf { abs((it.at["body"]?.top ?: topAt) - topAt) }
