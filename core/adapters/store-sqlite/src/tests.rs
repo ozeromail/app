@@ -2720,7 +2720,7 @@ fn a_draft_outlives_its_answered_message_but_not_its_account() {
     assert_eq!(store.drafts().unwrap()[0].forward, None);
     let gone = SavedDraft {
         account_id: Some(AccountId(999)),
-        ..draft.clone()
+        ..draft
     };
     store.save_draft(&gone).unwrap();
     assert_eq!(store.drafts().unwrap().len(), 2);
@@ -3110,7 +3110,7 @@ fn a_draft_keeps_one_copy_on_its_server() {
         id: None,
         text: "From the laptop".into(),
         signature: String::new(),
-        ..draft.clone()
+        ..draft
     };
     let other = store
         .import_draft(

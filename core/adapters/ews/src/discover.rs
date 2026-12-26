@@ -228,18 +228,18 @@ mod tests {
             answer(body),
             Found::Url("https://mail.corp.ru/EWS/Exchange.asmx".into())
         );
-        let inside = br#"<Autodiscover><Response><Account><Protocol><Type>EXCH</Type>
-<EwsUrl>https://ex01.corp.local/EWS/Exchange.asmx</EwsUrl></Protocol></Account></Response></Autodiscover>"#;
+        let inside = b"<Autodiscover><Response><Account><Protocol><Type>EXCH</Type>
+<EwsUrl>https://ex01.corp.local/EWS/Exchange.asmx</EwsUrl></Protocol></Account></Response></Autodiscover>";
         assert_eq!(
             answer(inside),
             Found::Url("https://ex01.corp.local/EWS/Exchange.asmx".into())
         );
-        let redirect = br#"<Autodiscover><Response><Account><Action>redirectAddr</Action>
-<RedirectAddr>anna@corp.ru</RedirectAddr></Account></Response></Autodiscover>"#;
+        let redirect = b"<Autodiscover><Response><Account><Action>redirectAddr</Action>
+<RedirectAddr>anna@corp.ru</RedirectAddr></Account></Response></Autodiscover>";
         assert_eq!(answer(redirect), Found::Redirect("anna@corp.ru".into()));
         assert_eq!(answer(b"<html>"), Found::Nothing);
         assert_eq!(
-            answer(br#"<Autodiscover><Response><Error><ErrorCode>600</ErrorCode></Error></Response></Autodiscover>"#),
+            answer(b"<Autodiscover><Response><Error><ErrorCode>600</ErrorCode></Error></Response></Autodiscover>"),
             Found::Nothing
         );
     }

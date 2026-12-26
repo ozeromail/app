@@ -418,8 +418,7 @@ fn plain(text: &str, name: &dyn Fn(FileId) -> Option<String>, marked: bool) -> S
             out.push(']');
             continue;
         }
-        let mut from = start;
-        if let Some(m) = line_mark(&marks, start) {
+        let from = if let Some(m) = line_mark(&marks, start) {
             if marked {
                 out.push_str(match m.style {
                     Style::Item => "• ",
@@ -427,27 +426,25 @@ fn plain(text: &str, name: &dyn Fn(FileId) -> Option<String>, marked: bool) -> S
                     _ => "",
                 });
             }
-            from = m.open.end;
-        }
+            m.open.end
+        } else {
+            start
+        };
         for piece in pieces(text, from, start + line.len(), &marks) {
             match piece {
                 Piece::Text(t) => out.push_str(t),
                 _ if !marked => {}
-                Piece::Open(m) | Piece::Close(m) => match m.style {
-                    Style::Bold => out.push('*'),
-                    Style::Italic => out.push('_'),
-                    Style::Link => {
-                        if matches!(piece, Piece::Close(_)) {
-                            let url = m.url.as_deref().unwrap_or_default();
-                            if &text[m.content()] != url {
-                                out.push_str(" (");
-                                out.push_str(url);
-                                out.push(')');
-                            }
-                        }
+                Piece::Open(m) | Piece::Close(m) if m.style == Style::Bold => out.push('*'),
+                Piece::Open(m) | Piece::Close(m) if m.style == Style::Italic => out.push('_'),
+                Piece::Close(m) if m.style == Style::Link => {
+                    let url = m.url.as_deref().unwrap_or_default();
+                    if &text[m.content()] != url {
+                        out.push_str(" (");
+                        out.push_str(url);
+                        out.push(')');
                     }
-                    _ => {}
-                },
+                }
+                Piece::Open(_) | Piece::Close(_) => {}
             }
         }
     }
