@@ -1,7 +1,7 @@
 package com.ozeromail.app
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.StringRes
@@ -272,7 +272,7 @@ class Mail(private val context: Context) {
      */
     suspend fun startGoogle(again: AccountItem? = null, email: String? = null): String = io {
         val hint = again?.email ?: email
-        val waiting = vault.googleSignIn()?.takeIf { Uri.parse(it.url).getQueryParameter("login_hint") == hint }
+        val waiting = vault.googleSignIn()?.takeIf { it.url.toUri().getQueryParameter("login_hint") == hint }
         (waiting ?: googleSignIn(hint).also { vault.setGoogleSignIn(it) }).url
     }
 

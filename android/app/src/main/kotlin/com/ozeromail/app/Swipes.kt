@@ -3,6 +3,7 @@ package com.ozeromail.app
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.core.content.edit
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -166,27 +167,27 @@ class Settings(context: Context) {
                 rightLong = long(RIGHT_LONG, it.rightLong),
             )
         }
-        set(value) = prefs.edit()
-            .putString(LEFT, value.left.name)
-            .putString(RIGHT, value.right.name)
-            .putString(LEFT_LONG, value.leftLong?.name ?: OFF)
-            .putString(RIGHT_LONG, value.rightLong?.name ?: OFF)
-            .apply()
+        set(value) = prefs.edit {
+            putString(LEFT, value.left.name)
+            putString(RIGHT, value.right.name)
+            putString(LEFT_LONG, value.leftLong?.name ?: OFF)
+            putString(RIGHT_LONG, value.rightLong?.name ?: OFF)
+        }
 
     /** The tip about swipes was read, so it does not show again. */
     var swipeTipSeen: Boolean
         get() = prefs.getBoolean(TIP, false)
-        set(value) = prefs.edit().putBoolean(TIP, value).apply()
+        set(value) = prefs.edit { putBoolean(TIP, value) }
 
     /** A swipe was picked on its page by swiping the sample, so the line on how goes. */
     var swipesTried: Boolean
         get() = prefs.getBoolean(TRIED, false)
-        set(value) = prefs.edit().putBoolean(TRIED, value).apply()
+        set(value) = prefs.edit { putBoolean(TRIED, value) }
 
     /** The size of mail's text, a place in [TEXT_SCALES]. */
     var textSize: Int
         get() = prefs.getInt(TEXT_SIZE, USUAL_SIZE).coerceIn(TEXT_SCALES.indices)
-        set(value) = prefs.edit().putInt(TEXT_SIZE, value).apply()
+        set(value) = prefs.edit { putInt(TEXT_SIZE, value) }
 
     /** How much larger than usual mail's text is. */
     val textScale: Float
@@ -195,17 +196,20 @@ class Settings(context: Context) {
     /** The phone asked for its contacts once, from "To": the line offering them shows no more. */
     var contactsAsked: Boolean
         get() = prefs.getBoolean(CONTACTS_ASKED, false)
-        set(value) = prefs.edit().putBoolean(CONTACTS_ASKED, value).apply()
+        set(value) = prefs.edit { putBoolean(CONTACTS_ASKED, value) }
 
     /** The mailboxes synced on this phone, by [Mailbox] key: only one never synced waits for its first mail. */
     var syncedBoxes: Set<Long>
         get() = ids(SYNCED)
-        set(value) = prefs.edit().putStringSet(SYNCED, value.strings()).apply()
+        set(value) = prefs.edit { putStringSet(SYNCED, value.strings()) }
 
     /** The groups of the accounts sheet the person closed or opened. */
     var groups: Groups
         get() = Groups(ids(EXPANDED), prefs.getStringSet(CLOSED, null).orEmpty())
-        set(value) = prefs.edit().putStringSet(EXPANDED, value.expanded.strings()).putStringSet(CLOSED, value.closed).apply()
+        set(value) = prefs.edit {
+            putStringSet(EXPANDED, value.expanded.strings())
+            putStringSet(CLOSED, value.closed)
+        }
 
     /** The mailboxes of all accounts below the inboxes in the accounts sheet: their order and which show. */
     var allBoxes: AllBoxes
@@ -215,10 +219,10 @@ class Settings(context: Context) {
             val order = boxes(ALL_ORDER).orEmpty().let { saved -> saved + AllBox.entries.filter { it !in saved } }
             return AllBoxes(order, boxes(ALL_SHOWN)?.toSet() ?: AllBox.SHOWN)
         }
-        set(value) = prefs.edit()
-            .putString(ALL_ORDER, value.order.joinToString(",") { it.name })
-            .putString(ALL_SHOWN, value.shown.joinToString(",") { it.name })
-            .apply()
+        set(value) = prefs.edit {
+            putString(ALL_ORDER, value.order.joinToString(",") { it.name })
+            putString(ALL_SHOWN, value.shown.joinToString(",") { it.name })
+        }
 
     private fun ids(key: String) = prefs.getStringSet(key, null).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
 

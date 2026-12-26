@@ -61,6 +61,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -220,7 +221,7 @@ fun ComposeScreen(
     var text by textState
     // Where the caret is in the text, for photos to go after its line.
     var caret by rememberSaveable { mutableIntStateOf(start.text.length) }
-    var accountId by rememberSaveable { mutableStateOf(start.accountId) }
+    var accountId by rememberSaveable { mutableLongStateOf(start.accountId) }
     // Which of the account's other addresses it goes from; empty for its own.
     var alias by rememberSaveable { mutableStateOf(start.alias) }
     var signature by rememberSaveable { mutableStateOf(start.signature) }

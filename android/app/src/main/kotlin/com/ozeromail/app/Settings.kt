@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -493,7 +494,7 @@ private fun ReadingSettings(mail: Mail, images: ImagesAlways) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val prefs = remember { Settings(context) }
-    var size by rememberSaveable { mutableStateOf(prefs.textSize) }
+    var size by rememberSaveable { mutableIntStateOf(prefs.textSize) }
     var senders by remember { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(Unit) {
         try {
