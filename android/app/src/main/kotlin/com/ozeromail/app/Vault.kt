@@ -1,10 +1,10 @@
 package com.ozeromail.app
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -31,9 +31,8 @@ class Vault(context: Context) {
 
     fun setPassword(email: String, password: String) = put(passwordKey(email), password.encodeToByteArray())
 
-    @SuppressLint("ApplySharedPref")
     fun forgetPassword(email: String) {
-        prefs.edit().remove(passwordKey(email)).commit()
+        prefs.edit(commit = true) { remove(passwordKey(email)) }
     }
 
     private fun passwordKey(email: String) = "password.${email.lowercase()}"
@@ -44,21 +43,19 @@ class Vault(context: Context) {
         return if (parts.size == 3) GoogleSignIn(parts[0], parts[1], parts[2]) else null
     }
 
-    @SuppressLint("ApplySharedPref")
     fun setGoogleSignIn(signIn: GoogleSignIn?) {
         if (signIn == null) {
-            prefs.edit().remove(GOOGLE).commit()
+            prefs.edit(commit = true) { remove(GOOGLE) }
         } else {
             put(GOOGLE, listOf(signIn.url, signIn.verifier, signIn.state).joinToString("\n").encodeToByteArray())
         }
     }
 
     // Written at once: a lost database key makes the whole database unreadable.
-    @SuppressLint("ApplySharedPref")
     private fun put(name: String, value: ByteArray) {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key) }
         val sealed = cipher.iv + cipher.doFinal(value)
-        prefs.edit().putString(name, Base64.encodeToString(sealed, Base64.NO_WRAP)).commit()
+        prefs.edit(commit = true) { putString(name, Base64.encodeToString(sealed, Base64.NO_WRAP)) }
     }
 
     private fun get(name: String): ByteArray? {

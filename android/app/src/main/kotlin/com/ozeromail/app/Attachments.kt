@@ -7,7 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.ImageDecoder
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -620,7 +620,7 @@ private class PdfDocument(private val renderer: PdfRenderer, val sizes: List<Int
         renderer.openPage(index).use { page ->
             val w = (width * 2).coerceAtMost(MAX_PAGE_PX)
             val h = (w.toLong() * page.height / page.width.coerceAtLeast(1)).toInt().coerceIn(1, MAX_PAGE_PX * 2)
-            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(w, h)
             bitmap.eraseColor(android.graphics.Color.WHITE)
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             bitmap.asImageBitmap()

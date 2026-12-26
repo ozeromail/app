@@ -91,7 +91,7 @@ fun Modifier.cast(shape: Shape, color: Color, blur: Dp, y: Dp, lit: Color? = nul
             }
         }
         drawContent()
-        if (crescent != null && lit != null) drawPath(crescent, lit)
+        if (crescent != null) drawPath(crescent, lit)
     }
 }
 

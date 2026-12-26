@@ -3,7 +3,7 @@
 package com.ozeromail.app
 
 import android.content.ClipData
-import android.net.Uri
+import androidx.core.net.toUri
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
@@ -644,7 +644,7 @@ fun MessageScreen(
                             when (val done = mail.unsubscribe(message)) {
                                 Unsubscribed.Done -> snackbar.showSnackbar(context.getString(R.string.unsubscribe_done))
                                 Unsubscribed.Sent -> snackbar.showSnackbar(context.getString(R.string.unsubscribe_sent))
-                                is Unsubscribed.Page -> openLink(context, Uri.parse(done.url))
+                                is Unsubscribed.Page -> openLink(context, done.url.toUri())
                             }
                             left = true
                         } catch (e: CoreException) {

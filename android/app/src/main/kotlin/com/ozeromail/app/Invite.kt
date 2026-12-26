@@ -4,7 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.icu.util.TimeZone
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.CalendarContract
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
@@ -107,7 +107,7 @@ fun InviteCard(invite: InviteItem, onChange: (() -> Unit)?, onAddToCalendar: () 
                         if (invite.location.isNotBlank()) append(" · ")
                         withLink(
                             LinkAnnotation.Clickable("join", TextLinkStyles(SpanStyle(color = colors.primary, fontWeight = Weight.SemiBold))) {
-                                openLink(context, Uri.parse(link))
+                                openLink(context, link.toUri())
                             },
                         ) { append(join) }
                     }
