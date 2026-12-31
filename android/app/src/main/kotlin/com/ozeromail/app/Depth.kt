@@ -27,10 +27,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 
 // A little depth in the icon's paper, kept faint. What lies on top of the page (the tabs' thumb,
 // a screen pushed in) lifts with a short, straight shadow and light along its top edge; the glass
@@ -115,19 +111,19 @@ fun Modifier.dock(colors: ColorScheme): Modifier =
     background(colors.background)
         .hairline(colors.outlineVariant.copy(alpha = 0.6f), top = true)
 
-/** What the floating dock's glass shows through, blurred: the list under it. Null where nothing floats. */
-val LocalGlass = staticCompositionLocalOf<HazeState?> { null }
+/** Whether a bar floats over scrolling content as translucent glass, rather than sitting cut into a dock. */
+val LocalGlass = staticCompositionLocalOf { false }
 
 /**
- * Frosted glass, as the bars on iOS: what lies under it shows through, blurred and veiled in the
- * paper's colour, with a thin rim and no shadow. A shadow would show through the glass and pile up
- * where pills sit close. Without a [state] it is the grey fill cut into the page.
+ * Translucent glass, veiled in the paper's colour with a thin rim and no shadow. A shadow would
+ * show through the glass and pile up where pills sit close. When not [floating], it is the grey
+ * fill cut into the page.
  */
-fun Modifier.glass(state: HazeState?, colors: ColorScheme, shape: Shape): Modifier {
-    if (state == null) return clip(shape).background(colors.surfaceVariant).sunk(colors)
-    val veil = (if (colors.night) colors.surfaceContainerHigh else colors.background).copy(alpha = 0.66f)
+fun Modifier.glass(floating: Boolean, colors: ColorScheme, shape: Shape): Modifier {
+    if (!floating) return clip(shape).background(colors.surfaceVariant).sunk(colors)
+    val veil = (if (colors.night) colors.surfaceContainerHigh else colors.background).copy(alpha = 0.88f)
     return clip(shape)
-        .hazeEffect(state, frost(colors, veil))
+        .background(veil)
         .border(1.dp, colors.rim, shape)
 }
 
@@ -136,21 +132,17 @@ private val ColorScheme.rim: Color
     get() = if (night) lit else onBackground.copy(alpha = 0.1f)
 
 /** [glass] where a list under it shows through; elsewhere a card of the paper floating on its own shadow. */
-fun Modifier.floatingGlass(state: HazeState?, colors: ColorScheme, shape: Shape): Modifier {
-    if (state != null) return glass(state, colors, shape)
+fun Modifier.floatingGlass(floating: Boolean, colors: ColorScheme, shape: Shape): Modifier {
+    if (floating) return glass(true, colors, shape)
     return floating(colors, shape)
         .clip(shape)
         .background(if (colors.night) colors.surfaceContainerHigh else colors.background)
         .border(1.dp, colors.rim, shape)
 }
 
-/** A bar across the screen over the list, such as the compact title: frosted as [glass], edge to edge, faded by [alpha]. */
-fun Modifier.frosted(state: HazeState, colors: ColorScheme, alpha: () -> Float = { 1f }): Modifier =
-    hazeEffect(state, frost(colors, colors.background.copy(alpha = 0.72f))) { this.alpha = alpha() }
-
-/** The blur of [glass] and [frosted], veiled in [veil]. */
-private fun frost(colors: ColorScheme, veil: Color) =
-    HazeStyle(backgroundColor = colors.background, tint = HazeTint(veil), blurRadius = 24.dp, noiseFactor = 0f)
+/** A bar across the screen over the list, such as the compact title: translucent in the paper's colour, edge to edge. */
+fun Modifier.frosted(colors: ColorScheme): Modifier =
+    background(colors.background.copy(alpha = 0.92f))
 
 /** A screen pushed in over another: its left edge casts a soft shadow on the one beneath. */
 fun Modifier.sheetEdge(colors: ColorScheme): Modifier = drawWithCache {

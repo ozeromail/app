@@ -513,7 +513,7 @@ private fun Viewer(files: Files, viewing: Viewing) {
             }
         }
         // The same pill as the bars over the list and a message, their names shown on a long press.
-        FloatingBar(Modifier.glass(null, colors, CircleShape), null, Modifier.padding(vertical = Gap.barBottom)) { inner ->
+        FloatingBar(Modifier.glass(false, colors, CircleShape), null, Modifier.padding(vertical = Gap.barBottom)) { inner ->
             Named(R.drawable.ic_share, stringResource(R.string.attachment_share), { files.share(viewing.message, file) }, inner)
             Named(R.drawable.ic_save, stringResource(R.string.attachment_save_short), { files.save(viewing.message, file) }, inner)
             Named(R.drawable.ic_open, stringResource(R.string.attachment_open_with_short), { files.openWith(viewing.message, file) }, inner)

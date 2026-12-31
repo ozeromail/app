@@ -175,8 +175,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -1771,8 +1769,6 @@ private fun InboxList(
     // While choosing, Cancel takes the place of Back.
     val cancel = remember(choosing) { if (choosing) ({ chooseNow(emptySet()) }) else null }
     var dockHeight by remember { mutableStateOf(0.dp) }
-    // What the dock and the compact title float over, seen through their glass.
-    val haze = rememberHazeState()
     // With nothing in any tab there is one lake under them all, which stays put as they change.
     val allEmpty = tabbed && inboxEmpty
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -1862,8 +1858,8 @@ private fun InboxList(
     val short = LocalRoom.current.short
     val heroActions: (@Composable RowScope.() -> Unit)? = titleActions?.let { actions -> { actions(this, if (short) 40.dp else 48.dp) } }
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-        // The list and the pages beside it, which show blurred through the glass over them.
-        Box(Modifier.fillMaxSize().hazeSource(haze).nestedScroll(tabsScroll)) {
+        // The list and the pages beside it, beneath the floating dock.
+        Box(Modifier.fillMaxSize().nestedScroll(tabsScroll)) {
             // The other tabs' pages, under the list: the one left goes on from where the finger let it
             // go, and the next shows under the finger before it is picked.
             if (tabbed && !allEmpty) {
@@ -1918,7 +1914,7 @@ private fun InboxList(
                         ),
                     state = listState,
                     contentPadding = PaddingValues(top = top, bottom = dockHeight + 16.dp),
-                    // Android's stretch overscroll records into an offscreen RenderNode that flickers under hazeSource.
+                    // Keep the ends steady without Android's offscreen RenderNode stretch.
                     overscrollEffect = null,
                 ) {
                     item(key = "title") { Hero(shownTitle, owner, onBack, heroActions, onCancel = cancel) }
@@ -2007,9 +2003,8 @@ private fun InboxList(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    // The blur fades through its own alpha; a layer around it would not fade it.
-                    .frosted(haze, colors) { mini }
                     .graphicsLayer { alpha = mini }
+                    .frosted(colors)
                     .padding(top = top)
                     .height(if (short) 44.dp else 48.dp)
                     .hairline(colors.outlineVariant, top = false),
@@ -2033,7 +2028,7 @@ private fun InboxList(
                     .background(fade),
             )
         }
-        Column(Modifier.align(Alignment.BottomCenter)) { BarText { CompositionLocalProvider(LocalGlass provides haze) {
+        Column(Modifier.align(Alignment.BottomCenter)) { BarText { CompositionLocalProvider(LocalGlass provides true) {
             // Low on the screen, in reach of the thumb that swiped: in the dock in place of search,
             // as on iOS, or where the dock has no search, floating over it on the same glass.
             val toastInDock = !wide && mode < 0.5f
@@ -2085,7 +2080,7 @@ private fun InboxList(
                 choiceBar = {
                     ChoiceBar(
                         // Over the list it floats on glass, a pill as search is, which it takes the place of.
-                        Modifier.glass(haze, colors, CircleShape),
+                        Modifier.glass(true, colors, CircleShape),
                         main = main,
                         unread = picked.any { it.threadUnread > 0u },
                         forever = picked.isNotEmpty() && picked.none { it.canTrash },

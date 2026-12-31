@@ -103,8 +103,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -374,8 +372,6 @@ fun MessageScreen(
         snapshotFlow { !scroll.canScrollBackward || !scroll.canScrollForward }.collect { if (it) barShown = true }
     }
     var barHeight by remember { mutableIntStateOf(0) }
-    // What the floating row's glass shows through, blurred: the page under it.
-    val haze = rememberHazeState()
     // Where each message starts on the page, to begin at the first unread one.
     val tops = remember(message.id) { mutableStateMapOf<Long, Float>() }
     var landed by remember(message.id) { mutableStateOf(false) }
@@ -399,9 +395,8 @@ fun MessageScreen(
                     Column(
                         Modifier
                             .fillMaxSize()
-                            .then(if (floating) Modifier.hazeSource(haze) else Modifier)
                             .nestedScroll(hiding)
-                            // Android's stretch overscroll records into an offscreen RenderNode that flickers under hazeSource.
+                            // Keep the ends steady and avoid wrapping WebView in an offscreen stretch RenderNode.
                             .verticalScroll(scroll, overscrollEffect = null),
                     ) {
                         val page = this
@@ -454,7 +449,7 @@ fun MessageScreen(
                     }
                     if (floating) {
                         Hiding({ barShown }, Modifier.align(Alignment.BottomCenter).onSizeChanged { if (it.height > 0) barHeight = it.height }) {
-                            CompositionLocalProvider(LocalGlass provides haze) { BarText {
+                            CompositionLocalProvider(LocalGlass provides true) { BarText {
                                 if (asking != null) {
                                     InviteActions(onAnswer = { answerInvite(asking, it) }, onMore = { sheet = ReaderSheet.More })
                                 } else {
@@ -1543,7 +1538,7 @@ private fun PaneActions(
     ) {
         Pill(stringResource(R.string.message_reply_prompt), onClick = onReply, modifier = Modifier.weight(1f), height = button)
         // The rest on one pill, as on the list's dock and a message's bar.
-        GlassPill(Modifier.glass(null, colors, CircleShape), button) { inner ->
+        GlassPill(Modifier.glass(false, colors, CircleShape), button) { inner ->
             Named(R.drawable.ic_reply_all, stringResource(R.string.message_reply_all), onReplyAll, inner)
             Named(R.drawable.ic_forward, stringResource(R.string.message_forward), onForward, inner)
             Named(R.drawable.ic_delete, stringResource(if (forever) R.string.action_delete_forever else R.string.action_delete), onDelete, inner)
