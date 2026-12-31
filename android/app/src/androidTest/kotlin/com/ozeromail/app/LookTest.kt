@@ -42,7 +42,7 @@ class LookTest : TestMail() {
             .close()
     }
 
-    /** A second of real time, frame by frame, for the theme and the blur to catch up. */
+    /** A second of real time, frame by frame, for the theme to settle. */
     private fun settle() {
         var left = 60
         waitFor { left-- <= 0 }
